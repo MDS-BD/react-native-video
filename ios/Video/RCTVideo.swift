@@ -623,8 +623,14 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
                     _player!.audiovisualBackgroundPlaybackPolicy = .automatic
                 }
             }
-            // later we can just call "updateNowPlayingInfo:
-            NowPlayingInfoCenterManager.shared.updateNowPlayingInfo()
+            // later we can just call "updateNowPlayingInfo".
+            // Only when this view uses notification controls. Otherwise its player is not registered
+            // in NowPlayingInfoCenterManager, which has no current player: updateNowPlayingInfo() then
+            // calls invalidateCommandTargets() and sets nowPlayingInfo = [:], wiping metadata written
+            // by others (e.g. the host app) whenever a source is replaced on this view (e.g. DRM token renewal).
+            if _showNotificationControls {
+                NowPlayingInfoCenterManager.shared.updateNowPlayingInfo()
+            }
         }
 
         _playerObserver.player = _player
