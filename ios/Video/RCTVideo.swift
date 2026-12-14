@@ -62,6 +62,8 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     private var _startPosition: Float64 = -1
     var _disableAudioSessionManagement: Bool = false
     var _showNotificationControls = false
+    private var _enableRemoteCommands = false
+    private var _isInBackground = false
     // Buffer last bitrate value received. Initialized to -2 to ensure -1 (sometimes reported by AVPlayer) is not missed
     private var _lastBitrate = -2.0
     private var _enterPictureInPictureOnLeave = false {
@@ -143,6 +145,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     @objc var onPlaybackRateChange: RCTDirectEventBlock?
     @objc var onVolumeChange: RCTDirectEventBlock?
     @objc var onVideoPlaybackStateChanged: RCTDirectEventBlock?
+    @objc var onVideoPlayWhenReadyChanged: RCTDirectEventBlock?
     @objc var onVideoExternalPlaybackChange: RCTDirectEventBlock?
     @objc var onPictureInPictureStatusChanged: RCTDirectEventBlock?
     @objc var onRestoreUserInterfaceForPictureInPictureStop: RCTDirectEventBlock?
@@ -369,6 +372,8 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
 
         _player?.pause()
         _player?.rate = 0.0
+        // Reported like the pause of onHostPause on Android, so JS knows about it (e.g. Control Center, Siri)
+        emitPlayWhenReadyChanged(false, reason: "USER_REQUEST")
     }
 
     @objc
@@ -383,6 +388,8 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
 
     @objc
     func applicationDidEnterBackground(notification _: NSNotification!) {
+        _isInBackground = true
+        updateRemoteCommandsRegistration()
         if !_paused && isPictureInPictureActive() {
             _player?.play()
             _player?.rate = _rate
@@ -396,6 +403,8 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
 
     @objc
     func applicationWillEnterForeground(notification _: NSNotification!) {
+        _isInBackground = false
+        updateRemoteCommandsRegistration()
         self.applyModifiers()
         _playerLayer?.player = _player
         _playerViewController?.player = _player
@@ -1290,6 +1299,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     @objc
     func setShowNotificationControls(_ showNotificationControls: Bool) {
         _showNotificationControls = showNotificationControls
+        warnIfRemoteCommandsConflict()
 
         guard let player = _player else {
             return
@@ -1300,6 +1310,76 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
         } else {
             NowPlayingInfoCenterManager.shared.removePlayer(player: player)
         }
+    }
+
+    // MARK: - Remote commands (Android TV MediaSession model, see RemoteCommandManager)
+
+    @objc
+    func setEnableRemoteCommands(_ enableRemoteCommands: Bool) {
+        _enableRemoteCommands = enableRemoteCommands
+        warnIfRemoteCommandsConflict()
+        updateRemoteCommandsRegistration()
+    }
+
+    /// Released in background like onHostPause on Android.
+    private func updateRemoteCommandsRegistration() {
+        let isActive = _enableRemoteCommands && !(_isInBackground && !_playInBackground)
+        if isActive {
+            RemoteCommandManager.shared.register(view: self)
+        } else {
+            RemoteCommandManager.shared.unregister(view: self)
+        }
+    }
+
+    /// NowPlayingInfoCenterManager also handles the commands: each command would run twice, and its cleanup
+    /// (removeTarget(nil), nowPlayingInfo = [:]) would remove the RemoteCommandManager targets too.
+    private func warnIfRemoteCommandsConflict() {
+        if _enableRemoteCommands && _showNotificationControls {
+            print("Warning: enableRemoteCommands and showNotificationControls should not be used together")
+        }
+    }
+
+    /// Same lock as `SessionPlayer.isTransportLocked` on Android: `isPlayingAd || isCurrentMediaItemLive`.
+    var isTransportLocked: Bool {
+        return _adPlaying || isCurrentItemLive
+    }
+
+    private var isCurrentItemLive: Bool {
+        guard let item = _player?.currentItem, item.status == .readyToPlay else { return false }
+        return CMTIME_IS_INDEFINITE(item.duration)
+    }
+
+    func remoteCommandSetPaused(_ paused: Bool) -> Bool {
+        guard _player != nil else { return false }
+        setPaused(paused)
+        emitPlayWhenReadyChanged(!paused, reason: "REMOTE")
+        return true
+    }
+
+    func remoteCommandTogglePlayPause() -> Bool {
+        guard let player = _player else { return false }
+        return remoteCommandSetPaused(player.rate != 0)
+    }
+
+    /// Bounded to the item, like `SessionPlayer.seekBy` on Android.
+    func remoteCommandSeek(to seconds: Double) -> Bool {
+        guard let item = _player?.currentItem, item.status == .readyToPlay, seconds.isFinite else { return false }
+        var target = max(0, seconds)
+        let duration = item.duration.seconds
+        if duration.isFinite {
+            target = min(target, duration)
+        }
+        setSeek(NSNumber(value: target), NSNumber(value: 0))
+        return true
+    }
+
+    func remoteCommandSeek(by offsetSeconds: Double) -> Bool {
+        guard let item = _player?.currentItem else { return false }
+        return remoteCommandSeek(to: item.currentTime().seconds + offsetSeconds)
+    }
+
+    private func emitPlayWhenReadyChanged(_ playWhenReady: Bool, reason: String) {
+        onVideoPlayWhenReadyChanged?(["playWhenReady": playWhenReady, "reason": reason, "target": reactTag as Any])
     }
 
     @objc
@@ -1464,6 +1544,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     #endif
     func setAdPlaying(_ adPlaying: Bool) {
         _adPlaying = adPlaying
+        RemoteCommandManager.shared.lockChanged(view: self)
     }
 
     // MARK: - React View Management
@@ -1522,6 +1603,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
             player.pause()
             NowPlayingInfoCenterManager.shared.removePlayer(player: player)
         }
+        RemoteCommandManager.shared.unregister(view: self)
 
         // Unregister from AudioSessionManager
         AudioSessionManager.shared.unregisterView(view: self)
@@ -1711,6 +1793,8 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
             self._videoLoadStarted = false
             self._playerObserver.attachPlayerEventListeners()
             self.applyModifiers()
+            // The duration is known now: the item may be live
+            RemoteCommandManager.shared.lockChanged(view: self)
         }
     }
 

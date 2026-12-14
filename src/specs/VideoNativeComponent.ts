@@ -241,10 +241,12 @@ export type OnPlaybackStateChangedData = Readonly<{
 export type OnPlayWhenReadyChangedData = Readonly<{
   playWhenReady: boolean;
   /**
+   * Both Android and iOS/tvOS:
    * USER_REQUEST | AUDIO_FOCUS_LOSS | AUDIO_BECOMING_NOISY | REMOTE | END_OF_MEDIA_ITEM |
    * SUPPRESSED_TOO_LONG | UNKNOWN
    * (ExoPlayer PLAY_WHEN_READY_CHANGE_REASON_*)
    * https://developer.android.com/reference/androidx/media3/common/Player.PlayWhenReadyChangeReason
+   * iOS only sends USER_REQUEST (when the app becomes inactive) and REMOTE (remote commands)
    */
   reason: string;
 }>;
@@ -425,6 +427,7 @@ export interface VideoNativeProps extends ViewProps {
   restoreUserInterfaceForPIPStopCompletionHandler?: boolean;
   debug?: DebugConfig;
   showNotificationControls?: WithDefault<boolean, false>; // Android, iOS
+  enableRemoteCommands?: WithDefault<boolean, false>; // iOS
   currentPlaybackTime?: Double; // Android
   disableDisconnectError?: boolean; // Android
   focusable?: boolean; // Android
@@ -459,7 +462,7 @@ export interface VideoNativeProps extends ViewProps {
   onRestoreUserInterfaceForPictureInPictureStop?: DirectEventHandler<{}>;
   onReceiveAdEvent?: DirectEventHandler<OnReceiveAdEventData>;
   onVideoPlaybackStateChanged?: DirectEventHandler<OnPlaybackStateChangedData>; // android only
-  onVideoPlayWhenReadyChanged?: DirectEventHandler<OnPlayWhenReadyChangedData>; // android only
+  onVideoPlayWhenReadyChanged?: DirectEventHandler<OnPlayWhenReadyChangedData>; // Android, iOS
   onVideoIdle?: DirectEventHandler<{}>; // android only (nowhere in document, so do not use as props. just type declaration)
   onAudioFocusChanged?: DirectEventHandler<OnAudioFocusChangedData>; // android only (nowhere in document, so do not use as props. just type declaration)
   onTimedMetadata?: DirectEventHandler<OnTimedMetadataData>; // ios, android
