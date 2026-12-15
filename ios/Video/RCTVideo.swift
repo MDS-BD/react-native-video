@@ -378,6 +378,12 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
 
     @objc
     func applicationDidBecomeActive(notification _: NSNotification!) {
+        #if USE_GOOGLE_IMA
+            if _adPlaying {
+                _imaAdsManager?.getAdsManager()?.resume()
+            }
+        #endif
+
         let isExternalPlaybackActive = getIsExternalPlaybackActive()
         if _playInBackground || _playWhenInactive || !_isPlaying || isExternalPlaybackActive { return }
 
