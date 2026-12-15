@@ -51,8 +51,6 @@ final class RemoteCommandManager {
     // MARK: - Private
 
     private func update() {
-        // TEMP-REMOTE-COMMAND-LOG
-        NSLog("[RemoteCommand] update: views=%d, owner=%@, targets=%d", views.count, owner == nil ? "none" : "present", targets.count)
         if owner == nil {
             removeTargets()
             return
@@ -99,14 +97,9 @@ final class RemoteCommandManager {
         let target = command.addTarget { [weak self] event in
             // The lock is checked again here, as the Android SessionPlayer guards do
             guard let view = self?.owner, !view.isTransportLocked else {
-                // TEMP-REMOTE-COMMAND-LOG
-                NSLog("[RemoteCommand] %@ %@ -> commandFailed (owner: %@, locked)", self?.debugName(of: command) ?? "?", Self.debugDetails(of: event), self?.owner == nil ? "none" : "present")
                 return .commandFailed
             }
-            let handled = action(view, event)
-            // TEMP-REMOTE-COMMAND-LOG
-            NSLog("[RemoteCommand] %@ %@ -> %@", self?.debugName(of: command) ?? "?", Self.debugDetails(of: event), handled ? "success" : "commandFailed")
-            return handled ? .success : .commandFailed
+            return action(view, event) ? .success : .commandFailed
         }
         targets.append((command: command, target: target))
     }
@@ -122,8 +115,6 @@ final class RemoteCommandManager {
     /// Disabled commands are the equivalent of the commands removed by `SessionPlayer.getAvailableCommands()`.
     private func updateEnabled() {
         let isEnabled = !(owner?.isTransportLocked ?? true)
-        // TEMP-REMOTE-COMMAND-LOG
-        NSLog("[RemoteCommand] isEnabled=%@", isEnabled ? "true" : "false")
         for (command, _) in targets {
             command.isEnabled = isEnabled
         }
@@ -132,31 +123,6 @@ final class RemoteCommandManager {
     private static func interval(of event: MPRemoteCommandEvent) -> Double {
         let interval = (event as? MPSkipIntervalCommandEvent)?.interval ?? 0
         return interval > 0 ? interval : seekIncrementSeconds
-    }
-
-    // TEMP-REMOTE-COMMAND-LOG
-    private func debugName(of command: MPRemoteCommand) -> String {
-        switch command {
-        case commandCenter.playCommand: return "play"
-        case commandCenter.pauseCommand: return "pause"
-        case commandCenter.togglePlayPauseCommand: return "togglePlayPause"
-        case commandCenter.stopCommand: return "stop"
-        case commandCenter.changePlaybackPositionCommand: return "changePlaybackPosition"
-        case commandCenter.skipForwardCommand: return "skipForward"
-        case commandCenter.skipBackwardCommand: return "skipBackward"
-        default: return String(describing: command)
-        }
-    }
-
-    // TEMP-REMOTE-COMMAND-LOG
-    private static func debugDetails(of event: MPRemoteCommandEvent) -> String {
-        if let event = event as? MPChangePlaybackPositionCommandEvent {
-            return "positionTime=\(event.positionTime)"
-        }
-        if let event = event as? MPSkipIntervalCommandEvent {
-            return "interval=\(event.interval)"
-        }
-        return ""
     }
 
     private func onMain(_ block: @escaping () -> Void) {
