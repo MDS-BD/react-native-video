@@ -918,6 +918,10 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
 
     @objc
     func setSeek(_ time: NSNumber, _ tolerance: NSNumber) {
+        seek(to: time, tolerance: tolerance, isRemoteCommand: false)
+    }
+
+    private func seek(to time: NSNumber, tolerance: NSNumber, isRemoteCommand: Bool) {
         let item: AVPlayerItem? = _player?.currentItem
 
         _pendingSeek = true
@@ -940,6 +944,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
             self.setPaused(self._paused)
             self.onVideoSeek?(["currentTime": NSNumber(value: Float(CMTimeGetSeconds(item.currentTime()))),
                                "seekTime": time,
+                               "isRemoteCommand": isRemoteCommand,
                                "target": self.reactTag as Any])
         }
 
@@ -1375,7 +1380,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
         if duration.isFinite {
             target = min(target, duration)
         }
-        setSeek(NSNumber(value: target), NSNumber(value: 0))
+        seek(to: NSNumber(value: target), tolerance: NSNumber(value: 0), isRemoteCommand: true)
         return true
     }
 
