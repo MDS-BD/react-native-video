@@ -62,7 +62,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     private var _startPosition: Float64 = -1
     var _disableAudioSessionManagement: Bool = false
     var _showNotificationControls = false
-    private var _enableRemoteCommands = false
+    var _enableRemoteCommands = false
     private var _isInBackground = false
     // Buffer last bitrate value received. Initialized to -2 to ensure -1 (sometimes reported by AVPlayer) is not missed
     private var _lastBitrate = -2.0
@@ -1330,6 +1330,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
         _enableRemoteCommands = enableRemoteCommands
         warnIfRemoteCommandsConflict()
         updateRemoteCommandsRegistration()
+        AudioSessionManager.shared.playerPropertiesChanged(view: self)
     }
 
     /// Released in background like onHostPause on Android.
