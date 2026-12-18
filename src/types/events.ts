@@ -301,7 +301,7 @@ export interface ReactVideoEvents {
   onRestoreUserInterfaceForPictureInPictureStop?: () => void; //iOS
   onSeek?: (e: OnSeekData) => void; //Android, iOS, Windows UWP
   onPlaybackStateChanged?: (e: OnPlaybackStateChangedData) => void; // Android, iOS
-  onPlayWhenReadyChanged?: (e: OnPlayWhenReadyChangedData) => void; // Android
+  onPlayWhenReadyChanged?: (e: OnPlayWhenReadyChangedData) => void; // Android, iOS
   onTimedMetadata?: (e: OnTimedMetadataData) => void; //Android, iOS
   onAudioTracks?: (e: OnAudioTracksData) => void; // Android
   onTextTracks?: (e: OnTextTracksData) => void; //Android

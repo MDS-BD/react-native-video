@@ -29,6 +29,11 @@
             if let adLanguage = _video.getAdLanguage() {
                 settings.language = adLanguage
             }
+
+            // Keep the IMA SDK from writing ad metadata ("Advertisement") to MPNowPlayingInfoCenter (default: NO).
+            // See IMASettings.h, disableNowPlayingInfo (GoogleAds-IMA-tvOS-SDK 4.15.1).
+            settings.disableNowPlayingInfo = true
+
             adsLoader = IMAAdsLoader(settings: settings)
             adsLoader.delegate = self
         }

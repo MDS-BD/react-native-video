@@ -155,7 +155,21 @@ class AudioSessionManager {
         }
 
         if !anyPlayerPlaying {
-            options.insert(.mixWithOthers)
+            #if os(tvOS)
+                // tvOS: while a view that wants to be the Now Playing app is registered (content paused,
+                // IMA ad playing in its own player) keep the session non-mixable, so the app stays eligible.
+                let anyPlayerIsNowPlayingCandidate = videoViews.allObjects.contains { view in
+                    return view._enableRemoteCommands || view._showNotificationControls
+                }
+                let anyPlayerExplicitlyMixes = videoViews.allObjects.contains { view in
+                    return view._mixWithOthers == "mix"
+                }
+                if !anyPlayerIsNowPlayingCandidate || anyPlayerExplicitlyMixes {
+                    options.insert(.mixWithOthers)
+                }
+            #else
+                options.insert(.mixWithOthers)
+            #endif
         } else if canAllowMixing {
             let shouldEnableMixing = videoViews.allObjects.contains { view in
                 return view._mixWithOthers == "mix"
