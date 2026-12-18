@@ -1312,6 +1312,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     func setShowNotificationControls(_ showNotificationControls: Bool) {
         _showNotificationControls = showNotificationControls
         warnIfRemoteCommandsConflict()
+        AudioSessionManager.shared.playerPropertiesChanged(view: self)
 
         guard let player = _player else {
             return
