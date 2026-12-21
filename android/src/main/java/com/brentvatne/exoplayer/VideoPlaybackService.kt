@@ -79,6 +79,8 @@ class VideoPlaybackService : MediaSessionService() {
         (mediaSessionsList[player]?.player as? SessionPlayer)?.adBreakActive = adBreakActive
     }
 
+    fun isRemoteSeeking(player: ExoPlayer): Boolean = (mediaSessionsList[player]?.player as? SessionPlayer)?.isRemoteSeeking == true
+
     fun unregisterPlayer(player: ExoPlayer) {
         hidePlayerNotification(player)
         val session = mediaSessionsList.remove(player)
