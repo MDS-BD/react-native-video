@@ -430,6 +430,7 @@ export interface VideoNativeProps extends ViewProps {
   debug?: DebugConfig;
   showNotificationControls?: WithDefault<boolean, false>; // Android, iOS
   enableRemoteCommands?: WithDefault<boolean, false>; // iOS
+  adBreakActive?: WithDefault<boolean, false>; // Android, iOS
   currentPlaybackTime?: Double; // Android
   disableDisconnectError?: boolean; // Android
   focusable?: boolean; // Android

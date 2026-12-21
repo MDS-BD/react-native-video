@@ -56,6 +56,7 @@ class ReactExoplayerViewManager(private val config: ReactExoplayerConfig) : View
         private const val PROP_SUBTITLE_STYLE = "subtitleStyle"
         private const val PROP_SHUTTER_COLOR = "shutterColor"
         private const val PROP_SHOW_NOTIFICATION_CONTROLS = "showNotificationControls"
+        private const val PROP_AD_BREAK_ACTIVE = "adBreakActive"
         private const val PROP_DEBUG = "debug"
         private const val PROP_CONTROLS_STYLES = "controlsStyles"
     }
@@ -239,6 +240,11 @@ class ReactExoplayerViewManager(private val config: ReactExoplayerConfig) : View
     @ReactProp(name = PROP_SHUTTER_COLOR, defaultInt = Color.BLACK)
     fun setShutterColor(videoView: ReactExoplayerView, color: Int) {
         videoView.setShutterColor(color)
+    }
+
+    @ReactProp(name = PROP_AD_BREAK_ACTIVE, defaultBoolean = false)
+    fun setAdBreakActive(videoView: ReactExoplayerView, adBreakActive: Boolean) {
+        videoView.setAdBreakActive(adBreakActive)
     }
 
     @ReactProp(name = PROP_SHOW_NOTIFICATION_CONTROLS)

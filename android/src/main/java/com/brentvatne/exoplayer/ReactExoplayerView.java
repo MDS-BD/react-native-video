@@ -257,6 +257,7 @@ public class ReactExoplayerView extends FrameLayout implements
     private boolean controls = false;
 
     private boolean showNotificationControls = false;
+    private boolean adBreakActive = false;
     // \ End props
 
     // React
@@ -938,6 +939,7 @@ public class ReactExoplayerView extends FrameLayout implements
                     if (currentActivity != null) {
                         playbackServiceBinder.getService().registerPlayer(player,
                                 (Class<Activity>) currentActivity.getClass());
+                        playbackServiceBinder.getService().setAdBreakActive(player, adBreakActive);
                     } else {
                         // Handle the case where currentActivity is null
                         DebugLog.w(TAG, "Could not register ExoPlayer: currentActivity is null");
@@ -997,6 +999,7 @@ public class ReactExoplayerView extends FrameLayout implements
         }
         try {
             voiceControlSession = PlayerMediaSession.INSTANCE.builder(themedReactContext, player).build();
+            applyAdBreakActive();
         } catch (Exception e) {
             DebugLog.e(TAG, "Could not create voice control MediaSession: " + e.getMessage());
         }
@@ -2687,6 +2690,22 @@ public class ReactExoplayerView extends FrameLayout implements
         } else if(!showNotificationControls && playbackServiceConnection != null) {
             cleanupPlaybackService();
             setupVoiceControlSession();
+        }
+    }
+
+    /** Ad not managed by ExoPlayer (e.g. played as a regular source): the MediaSession controllers are locked as during an ad */
+    public void setAdBreakActive(boolean adBreakActive) {
+        this.adBreakActive = adBreakActive;
+        applyAdBreakActive();
+    }
+
+    /** Applied to the current session; a recreated session gets it from setupVoiceControlSession / setupPlaybackService */
+    private void applyAdBreakActive() {
+        if (voiceControlSession != null && voiceControlSession.getPlayer() instanceof SessionPlayer) {
+            ((SessionPlayer) voiceControlSession.getPlayer()).setAdBreakActive(adBreakActive);
+        }
+        if (player != null && playbackServiceBinder != null) {
+            playbackServiceBinder.getService().setAdBreakActive(player, adBreakActive);
         }
     }
 

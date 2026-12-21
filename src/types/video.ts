@@ -334,6 +334,7 @@ export interface ReactVideoProps extends ReactVideoEvents, ViewProps {
   resizeMode?: EnumValues<VideoResizeMode>;
   showNotificationControls?: boolean; // Android, iOS
   enableRemoteCommands?: boolean; // iOS
+  adBreakActive?: boolean; // Android, iOS
   selectedAudioTrack?: SelectedTrack;
   selectedTextTrack?: SelectedTrack;
   selectedVideoTrack?: SelectedVideoTrack; // android
