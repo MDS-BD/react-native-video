@@ -259,6 +259,7 @@ public class ReactExoplayerView extends FrameLayout implements
     private boolean controls = false;
 
     private boolean showNotificationControls = false;
+    private boolean enableRemoteCommands = false;
     private boolean adBreakActive = false;
     // \ End props
 
@@ -991,10 +992,11 @@ public class ReactExoplayerView extends FrameLayout implements
      * Fire OS and Android TV route Assistant transport commands ("pause", "rewind 30 seconds", ...) to the active
      * MediaSession. No service or notification is needed for that. When notification controls are
      * enabled, the VideoPlaybackService session takes over, so the player never has two sessions.
-     * The session only exists while the app is in the foreground (see onHostPause / onHostResume).
+     * The session only exists while the app is in the foreground (see onHostPause / onHostResume) and with
+     * `enableRemoteCommands`, as the iOS remote commands.
      */
     private void setupVoiceControlSession() {
-        if (player == null || voiceControlSession != null || showNotificationControls
+        if (player == null || voiceControlSession != null || showNotificationControls || !enableRemoteCommands
                 || (isInBackground && !playInBackground)
                 || !PlayerMediaSession.INSTANCE.supportsVoiceControls(themedReactContext)) {
             return;
@@ -2693,6 +2695,15 @@ public class ReactExoplayerView extends FrameLayout implements
         } else if(!showNotificationControls && playbackServiceConnection != null) {
             cleanupPlaybackService();
             setupVoiceControlSession();
+        }
+    }
+
+    public void setEnableRemoteCommands(boolean enableRemoteCommands) {
+        this.enableRemoteCommands = enableRemoteCommands;
+        if (enableRemoteCommands) {
+            setupVoiceControlSession();
+        } else {
+            releaseVoiceControlSession();
         }
     }
 

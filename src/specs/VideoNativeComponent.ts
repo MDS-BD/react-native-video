@@ -429,7 +429,7 @@ export interface VideoNativeProps extends ViewProps {
   restoreUserInterfaceForPIPStopCompletionHandler?: boolean;
   debug?: DebugConfig;
   showNotificationControls?: WithDefault<boolean, false>; // Android, iOS
-  enableRemoteCommands?: WithDefault<boolean, false>; // iOS
+  enableRemoteCommands?: WithDefault<boolean, false>; // Android, iOS
   adBreakActive?: WithDefault<boolean, false>; // Android, iOS
   currentPlaybackTime?: Double; // Android
   disableDisconnectError?: boolean; // Android
