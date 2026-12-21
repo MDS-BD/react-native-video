@@ -74,7 +74,7 @@ class VideoEventEmitter {
     lateinit var onVideoBandwidthUpdate: (bitRateEstimate: Long, height: Int, width: Int, trackId: String?) -> Unit
     lateinit var onVideoPlaybackStateChanged: (isPlaying: Boolean, isSeeking: Boolean) -> Unit
     lateinit var onVideoPlayWhenReadyChanged: (playWhenReady: Boolean, reason: Int) -> Unit
-    lateinit var onVideoSeek: (currentPosition: Long, seekTime: Long) -> Unit
+    lateinit var onVideoSeek: (currentPosition: Long, seekTime: Long, isRemoteCommand: Boolean) -> Unit
     lateinit var onVideoEnd: () -> Unit
     lateinit var onVideoFullscreenPlayerWillPresent: () -> Unit
     lateinit var onVideoFullscreenPlayerDidPresent: () -> Unit
@@ -179,10 +179,11 @@ class VideoEventEmitter {
                     putString("reason", playWhenReadyChangeReasonToString(reason))
                 }
             }
-            onVideoSeek = { currentPosition, seekTime ->
+            onVideoSeek = { currentPosition, seekTime, isRemoteCommand ->
                 event.dispatch(EventTypes.EVENT_SEEK) {
                     putDouble("currentTime", currentPosition / 1000.0)
                     putDouble("seekTime", seekTime / 1000.0)
+                    putBoolean("isRemoteCommand", isRemoteCommand)
                 }
             }
             onVideoEnd = {

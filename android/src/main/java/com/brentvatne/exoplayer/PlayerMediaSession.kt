@@ -109,6 +109,23 @@ class SessionPlayer @JvmOverloads constructor(
         return commands.build()
     }
 
+    /**
+     * True while a seek requested by a controller runs. ExoPlayer reports the seek discontinuity synchronously
+     * inside the seek call, so ReactExoplayerView reads this there to flag the seek as a remote command.
+     */
+    var isRemoteSeeking: Boolean = false
+        private set
+
+    private inline fun remoteSeek(seekAction: () -> Unit) {
+        if (isTransportLocked) return
+        isRemoteSeeking = true
+        try {
+            seekAction()
+        } finally {
+            isRemoteSeeking = false
+        }
+    }
+
     override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
 
     /*
@@ -143,36 +160,24 @@ class SessionPlayer @JvmOverloads constructor(
     // "Alexa, stop" must pause, not drop the player into STATE_IDLE behind the JS layer's back
     override fun stop() = pause()
 
-    override fun seekTo(positionMs: Long) {
-        if (!isTransportLocked) super.seekTo(positionMs)
-    }
+    override fun seekTo(positionMs: Long) = remoteSeek { super.seekTo(positionMs) }
 
-    override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
-        if (!isTransportLocked) super.seekTo(mediaItemIndex, positionMs)
-    }
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) = remoteSeek { super.seekTo(mediaItemIndex, positionMs) }
 
-    override fun seekToDefaultPosition() {
-        if (!isTransportLocked) super.seekToDefaultPosition()
-    }
+    override fun seekToDefaultPosition() = remoteSeek { super.seekToDefaultPosition() }
 
-    override fun seekToDefaultPosition(mediaItemIndex: Int) {
-        if (!isTransportLocked) super.seekToDefaultPosition(mediaItemIndex)
-    }
+    override fun seekToDefaultPosition(mediaItemIndex: Int) = remoteSeek { super.seekToDefaultPosition(mediaItemIndex) }
 
     override fun getSeekBackIncrement(): Long = seekIncrementMs ?: super.getSeekBackIncrement()
 
     override fun getSeekForwardIncrement(): Long = seekIncrementMs ?: super.getSeekForwardIncrement()
 
-    override fun seekBack() {
-        if (!isTransportLocked) {
-            if (seekIncrementMs == null) super.seekBack() else seekBy(-getSeekBackIncrement())
-        }
+    override fun seekBack() = remoteSeek {
+        if (seekIncrementMs == null) super.seekBack() else seekBy(-getSeekBackIncrement())
     }
 
-    override fun seekForward() {
-        if (!isTransportLocked) {
-            if (seekIncrementMs == null) super.seekForward() else seekBy(getSeekForwardIncrement())
-        }
+    override fun seekForward() = remoteSeek {
+        if (seekIncrementMs == null) super.seekForward() else seekBy(getSeekForwardIncrement())
     }
 
     private fun seekBy(offsetMs: Long) {

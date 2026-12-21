@@ -231,7 +231,7 @@ export type OnBandwidthUpdateData = Readonly<{
 export type OnSeekData = Readonly<{
   currentTime: Float;
   seekTime: Float;
-  /** iOS/tvOS only: seek made by a remote command (Siri, Control Center), not requested by JS */
+  /** Seek made by a remote command (iOS/tvOS: Siri, Control Center; Android: MediaSession controllers as Alexa, Google Assistant), not requested by JS */
   isRemoteCommand?: boolean;
 }>;
 

@@ -236,6 +236,8 @@ public class ReactExoplayerView extends FrameLayout implements
      */
     private boolean isSeeking = false;
     private long seekPosition = -1;
+    /** The current seek was requested by a MediaSession controller (Alexa, Google Assistant), not by JS */
+    private boolean isRemoteCommandSeek = false;
 
     // Props from React
     private Source source = new Source();
@@ -1833,7 +1835,7 @@ public class ReactExoplayerView extends FrameLayout implements
         }
 
         if (isPaused && isSeeking && !buffering) {
-            eventEmitter.onVideoSeek.invoke(player.getCurrentPosition(), seekPosition);
+            eventEmitter.onVideoSeek.invoke(player.getCurrentPosition(), seekPosition, isRemoteCommandSeek);
             isSeeking = false;
         }
 
@@ -1846,6 +1848,7 @@ public class ReactExoplayerView extends FrameLayout implements
         if (reason == Player.DISCONTINUITY_REASON_SEEK) {
             isSeeking = true;
             seekPosition = newPosition.positionMs;
+            isRemoteCommandSeek = isSessionSeeking();
             if (isUsingContentResolution) {
                 // We need to update the selected track to make sure that it still matches user selection if track list has changed in this period
                 setSelectedTrack(C.TRACK_TYPE_VIDEO, videoTrackType, videoTrackValue);
@@ -1986,7 +1989,7 @@ public class ReactExoplayerView extends FrameLayout implements
     @Override
     public void onIsPlayingChanged(boolean isPlaying) {
         if (isPlaying && isSeeking) {
-            eventEmitter.onVideoSeek.invoke(player.getCurrentPosition(), seekPosition);
+            eventEmitter.onVideoSeek.invoke(player.getCurrentPosition(), seekPosition, isRemoteCommandSeek);
         }
         PictureInPictureUtil.applyPlayingStatus(themedReactContext, pictureInPictureParamsBuilder, pictureInPictureReceiver, !isPlaying);
         eventEmitter.onVideoPlaybackStateChanged.invoke(isPlaying, isSeeking);
@@ -2707,6 +2710,15 @@ public class ReactExoplayerView extends FrameLayout implements
         if (player != null && playbackServiceBinder != null) {
             playbackServiceBinder.getService().setAdBreakActive(player, adBreakActive);
         }
+    }
+
+    /** A MediaSession controller seek is running (see SessionPlayer.isRemoteSeeking) */
+    private boolean isSessionSeeking() {
+        if (voiceControlSession != null && voiceControlSession.getPlayer() instanceof SessionPlayer
+                && ((SessionPlayer) voiceControlSession.getPlayer()).isRemoteSeeking()) {
+            return true;
+        }
+        return player != null && playbackServiceBinder != null && playbackServiceBinder.getService().isRemoteSeeking(player);
     }
 
     public void setBufferingStrategy(BufferingStrategy.BufferingStrategyEnum _bufferingStrategy) {
