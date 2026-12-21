@@ -116,6 +116,14 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     private var _adPlaying = false
     /// Ad not managed by the player (e.g. an ad played as a regular source): locks the transport as `_adPlaying`
     private var _adBreakActive = false
+    /// The content played to its end: the transport is locked until a new source or a JS seek
+    private var _contentEnded = false {
+        didSet {
+            if oldValue != _contentEnded {
+                RemoteCommandManager.shared.lockChanged(view: self)
+            }
+        }
+    }
 
     private lazy var _drmManager: DRMManagerSpec? = ReactNativeVideoManager.shared.getDRMManager()
     private var _playerObserver: RCTPlayerObserver = .init()
@@ -593,6 +601,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
 
         _player?.pause()
         _playerItem = playerItem
+        _contentEnded = false
         _playerObserver.playerItem = _playerItem
         setPreferredForwardBufferDuration(_preferredForwardBufferDuration)
         setPlaybackRange(playerItem, withCropStart: _source?.cropStart, withCropEnd: _source?.cropEnd)
@@ -927,6 +936,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     private func seek(to time: NSNumber, tolerance: NSNumber, isRemoteCommand: Bool) {
         let item: AVPlayerItem? = _player?.currentItem
 
+        _contentEnded = false
         _pendingSeek = true
 
         guard item != nil, let player = _player, let item, item.status == AVPlayerItem.Status.readyToPlay else {
@@ -1361,9 +1371,9 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
         RemoteCommandManager.shared.lockChanged(view: self)
     }
 
-    /// Same lock as `SessionPlayer.isTransportLocked` on Android: `isPlayingAd || adBreakActive || isCurrentMediaItemLive`.
+    /// Same lock as `SessionPlayer.isTransportLocked` on Android: `isPlayingAd || adBreakActive || isCurrentMediaItemLive || ENDED`.
     var isTransportLocked: Bool {
-        return _adPlaying || _adBreakActive || isCurrentItemLive
+        return _adPlaying || _adBreakActive || isCurrentItemLive || _contentEnded
     }
 
     private var isCurrentItemLive: Bool {
@@ -1992,6 +2002,7 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
         } else {
             _player?.pause()
             _player?.rate = 0.0
+            _contentEnded = true
         }
     }
 

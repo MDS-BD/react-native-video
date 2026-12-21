@@ -68,12 +68,12 @@ class SessionPlayer @JvmOverloads constructor(
     private val listeners = mutableMapOf<Player.Listener, Player.Listener>()
 
     /*
-     * No transport control from controllers during ads (ExoPlayer ones or [adBreakActive]) and on live streams, so Live TV stays
-     * unpausable. Live uses the same check as the live badge in ExoPlayerView; ODC streams are
-     * expected to be VOD manifests and therefore behave like any other VOD.
+     * No transport control from controllers during ads (ExoPlayer ones or [adBreakActive]), on live streams, so Live TV stays
+     * unpausable, and once the content ended (the app handles the end). Live uses the same check as the live badge in
+     * ExoPlayerView; ODC streams are expected to be VOD manifests and therefore behave like any other VOD.
      */
     private val isTransportLocked: Boolean
-        get() = isPlayingAd || isCurrentMediaItemLive || adBreakActive
+        get() = isPlayingAd || isCurrentMediaItemLive || adBreakActive || playbackState == STATE_ENDED || playbackState == STATE_IDLE
 
     /**
      * Ad not managed by ExoPlayer (e.g. played as a regular source), from the `adBreakActive` prop.

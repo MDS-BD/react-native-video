@@ -4,7 +4,7 @@ import MediaPlayer
 /**
  Registers the MPRemoteCommandCenter commands (Siri, Control Center) for the RCTVideo views
  with `enableRemoteCommands`, following the Android TV MediaSession (`PlayerMediaSession.kt`):
- same commands, executed natively, and the same lock (`RCTVideo.isTransportLocked`: ad or live).
+ same commands, executed natively, and the same lock (`RCTVideo.isTransportLocked`: ad, live or content ended).
 
  It never writes `nowPlayingInfo` and only removes its own targets.
  MPRemoteCommandCenter is shared by the whole app, so commands go to one view only:
