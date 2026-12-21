@@ -75,6 +75,10 @@ class VideoPlaybackService : MediaSessionService() {
         startForeground(notificationId, buildNotification(mediaSession))
     }
 
+    fun setAdBreakActive(player: ExoPlayer, adBreakActive: Boolean) {
+        (mediaSessionsList[player]?.player as? SessionPlayer)?.adBreakActive = adBreakActive
+    }
+
     fun unregisterPlayer(player: ExoPlayer) {
         hidePlayerNotification(player)
         val session = mediaSessionsList.remove(player)

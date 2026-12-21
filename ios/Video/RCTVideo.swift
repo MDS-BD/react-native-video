@@ -114,6 +114,8 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
     #endif
     private var _didRequestAds = false
     private var _adPlaying = false
+    /// Ad not managed by the player (e.g. an ad played as a regular source): locks the transport as `_adPlaying`
+    private var _adBreakActive = false
 
     private lazy var _drmManager: DRMManagerSpec? = ReactNativeVideoManager.shared.getDRMManager()
     private var _playerObserver: RCTPlayerObserver = .init()
@@ -1353,9 +1355,15 @@ class RCTVideo: UIView, RCTVideoPlayerViewControllerDelegate, RCTPlayerObserverH
         }
     }
 
-    /// Same lock as `SessionPlayer.isTransportLocked` on Android: `isPlayingAd || isCurrentMediaItemLive`.
+    @objc
+    func setAdBreakActive(_ adBreakActive: Bool) {
+        _adBreakActive = adBreakActive
+        RemoteCommandManager.shared.lockChanged(view: self)
+    }
+
+    /// Same lock as `SessionPlayer.isTransportLocked` on Android: `isPlayingAd || adBreakActive || isCurrentMediaItemLive`.
     var isTransportLocked: Bool {
-        return _adPlaying || isCurrentItemLive
+        return _adPlaying || _adBreakActive || isCurrentItemLive
     }
 
     private var isCurrentItemLive: Bool {
